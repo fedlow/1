@@ -188,7 +188,7 @@ FRR
     if ! command -v dhcpd >/dev/null 2>&1; then pkg dhcp-server; fi
     cat > /etc/dhcp/dhcpd.conf <<'DHCP'
 option domain-name "au-team.irpo";
-option domain-name-servers 192.168.1.2;
+option domain-name-servers 192.168.4.2;
 default-lease-time 600;
 max-lease-time 7200;
 authoritative;
@@ -197,7 +197,7 @@ subnet 192.168.2.0 netmask 255.255.255.240 {
   option routers 192.168.2.1;
   option subnet-mask 255.255.255.240;
   option domain-name "au-team.irpo";
-  option domain-name-servers 192.168.1.2;
+  option domain-name-servers 192.168.4.2;
 }
 DHCP
     printf 'DHCPDARGS=enp0s8.200\n' > /etc/sysconfig/dhcpd
