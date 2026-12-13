@@ -10,6 +10,7 @@ grep -q '^SSH_PORT="2026"$' "$ROOT_DIR/config/inventory.env"
 grep -q 'ansible_port=2026' "$ROOT_DIR/module2/ansible.sh"
 # The generated ISP nftables rule must terminate the masquerade statement.
 grep -Fq 'oifname "enp0s3" masquerade;' "$ROOT_DIR/module1/apply-remote.sh"
+grep -Fq 'nft -c -f "$f"' "$ROOT_DIR/module1/apply-remote.sh"
 ! grep -Rqi 'BR-FW' "$ROOT_DIR/config" "$ROOT_DIR/lib" "$ROOT_DIR/module1" "$ROOT_DIR/module2" "$ROOT_DIR/bootstrap-ssh.sh" "$ROOT_DIR/run.sh" "$ROOT_DIR/verify.sh"
 ! grep -RIEq '192\.168\.(100|200|99)\.|172\.16\.3\.[156]' "$ROOT_DIR/config" "$ROOT_DIR/lib" "$ROOT_DIR/module1" "$ROOT_DIR/module2"
 echo 'Bash syntax and package invariants: OK'
