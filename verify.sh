@@ -41,6 +41,18 @@ grep -Fxq 'server 172.16.1.1 iburst' /etc/chrony.conf
 chronyc sources -n | grep -Fq "^*"
 rpm -q yandex-browser-stable >/dev/null
 
+# The ready exam report and its DOCX editor are installed locally on HQ-CLI.
+DESKTOP_USER="user"
+USER_HOME="$(getent passwd "$DESKTOP_USER" | cut -d: -f6)"
+DESKTOP_DIR="$(su - "$DESKTOP_USER" -s /bin/bash -c 'xdg-user-dir DESKTOP' 2>/dev/null || true)"
+case "$DESKTOP_DIR" in /*) ;; *) DESKTOP_DIR="";; esac
+if [[ -z "$DESKTOP_DIR" ]]; then
+  [[ -d "$USER_HOME/Рабочий стол" ]] && DESKTOP_DIR="$USER_HOME/Рабочий стол" || DESKTOP_DIR="$USER_HOME/Desktop"
+fi
+REPORT_PATH="$DESKTOP_DIR/Отчет_DEMO-2026_для_комиссии.docx"
+[[ -s "$REPORT_PATH" ]] || die "Отчёт DEMO-2026 не найден на рабочем столе пользователя $DESKTOP_USER."
+command -v libreoffice >/dev/null 2>&1 || die "LibreOffice не установлен на HQ-CLI."
+
 # Domain users/group and Ansible reachability.
 members="$(remote_run BR-SRV 'sudo -n samba-tool group listmembers hq')"
 member_count="$(grep -Ec '^hquser[1-5]$' <<<"$members" || true)"
