@@ -47,11 +47,18 @@ USER_HOME="$(getent passwd "$DESKTOP_USER" | cut -d: -f6)"
 DESKTOP_DIR="$(su - "$DESKTOP_USER" -s /bin/bash -c 'xdg-user-dir DESKTOP' 2>/dev/null || true)"
 case "$DESKTOP_DIR" in /*) ;; *) DESKTOP_DIR="";; esac
 if [[ -z "$DESKTOP_DIR" ]]; then
-  [[ -d "$USER_HOME/Рабочий стол" ]] && DESKTOP_DIR="$USER_HOME/Рабочий стол" || DESKTOP_DIR="$USER_HOME/Desktop"
+  if [[ -d "$USER_HOME/Рабочий стол" ]]; then
+    DESKTOP_DIR="$USER_HOME/Рабочий стол"
+  elif [[ -d "$USER_HOME/Desktop" ]]; then
+    DESKTOP_DIR="$USER_HOME/Desktop"
+  else
+    DESKTOP_DIR="$USER_HOME/Рабочий стол"
+  fi
 fi
 REPORT_PATH="$DESKTOP_DIR/Отчет_DEMO-2026_для_комиссии.docx"
 [[ -s "$REPORT_PATH" ]] || die "Отчёт DEMO-2026 не найден на рабочем столе пользователя $DESKTOP_USER."
 command -v libreoffice >/dev/null 2>&1 || die "LibreOffice не установлен на HQ-CLI."
+find /usr/share/applications -maxdepth 1 -type f -iname '*writer*.desktop' -print -quit | grep -q . || die "Ярлык LibreOffice Writer не найден на HQ-CLI."
 
 # Domain users/group and Ansible reachability.
 members="$(remote_run BR-SRV 'sudo -n samba-tool group listmembers hq')"
