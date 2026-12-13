@@ -14,11 +14,14 @@ remote_run ISP 'systemctl is-active --quiet chronyd && systemctl is-active --qui
 remote_run HQ-RTR 'sudo -n systemctl is-active --quiet frr && sudo -n systemctl is-active --quiet dhcpd && sudo -n systemctl is-active --quiet nftables && sudo -n systemctl is-active --quiet sshd'
 remote_run HQ-RTR 'sudo -n grep -Fq "option domain-name-servers 192.168.4.2;" /etc/dhcp/dhcpd.conf'
 remote_run ISP 'grep -Fxq "pool pool.ntp.org iburst prefer minstratum 4" /etc/chrony.conf && grep -Fxq "local stratum 5" /etc/chrony.conf'
-remote_run HQ-SRV 'sudo -n grep -Fxq "server 172.16.1.1 iburst" /etc/chrony.conf && sudo -n chronyc sources -n | grep -Fq "172.16.1.1" && sudo -n mdadm --detail /dev/md0 | grep -q "Raid Level : raid0" && sudo -n blkid -s TYPE -o value /dev/md0 | grep -qx ext4'
+remote_run HQ-RTR 'sudo -n grep -Fxq "server 172.16.1.1 iburst" /etc/chrony.conf && sudo -n chronyc sources -n | grep -Fq "172.16.1.1"'
+remote_run HQ-SRV 'sudo -n grep -Fxq "server 172.16.1.1 iburst" /etc/chrony.conf && sudo -n chronyc sources -n | grep -Fq "172.16.1.1" && sudo -n mdadm --detail /dev/md0 | grep -q "Raid Level : raid0" && sudo -n test -s /etc/mdadm.conf && sudo -n blkid -s TYPE -o value /dev/md0 | grep -qx ext4'
 remote_run BR-RTR 'sudo -n grep -Fxq "server 172.16.2.1 iburst" /etc/chrony.conf && sudo -n chronyc sources -n | grep -Fq "172.16.2.1"'
 remote_run BR-SRV 'sudo -n grep -Fxq "server 172.16.2.1 iburst" /etc/chrony.conf && sudo -n chronyc sources -n | grep -Fq "172.16.2.1"'
 remote_run BR-RTR 'sudo -n systemctl is-active --quiet frr && sudo -n systemctl is-active --quiet chronyd && sudo -n systemctl is-active --quiet nftables && sudo -n systemctl is-active --quiet sshd'
 remote_run HQ-SRV 'sudo -n systemctl is-active --quiet named && sudo -n systemctl is-active --quiet rpcbind && sudo -n systemctl is-active --quiet nfs-server && sudo -n systemctl is-active --quiet chronyd && sudo -n systemctl is-active --quiet mariadb && sudo -n systemctl is-active --quiet httpd && sudo -n systemctl is-active --quiet sshd && sudo -n mountpoint -q /raid && sudo -n exportfs -s | grep -Fq "192.168.2.0/28" && sudo -n php -l /var/www/html/index.php'
+remote_run BR-SRV 'sudo -n grep -Fxq "nameserver 192.168.1.2" /etc/resolv.conf && sudo -n grep -Fxq "nameserver 192.168.4.2" /etc/resolv.conf'
+remote_run HQ-SRV 'sudo -n grep -Fq "allow-transfer { 192.168.4.2; };" /etc/named.conf'
 remote_run BR-SRV 'sudo -n systemctl is-active --quiet samba && sudo -n systemctl is-active --quiet chronyd && sudo -n systemctl is-active --quiet docker && sudo -n systemctl is-active --quiet sshd && sudo -n test -s /root/compose.yaml && sudo -n bash -c "cd /root && test \$(docker compose ps --status running -q | wc -l) -ge 2"'
 
 [[ -s /etc/sssd/sssd.conf ]] && grep -qi 'au-team.irpo' /etc/sssd/sssd.conf
@@ -31,7 +34,7 @@ for allowed in /bin/cat /usr/bin/cat /bin/grep /usr/bin/grep /bin/id /usr/bin/id
 done
 ! grep -Eq 'NOPASSWD:[[:space:]]+ALL([,[:space:]]|$)' <<<"$sudo_rules" || die "Samba AD: обнаружено неограниченное sudo для hquser1."
 mountpoint -q /mnt/nfs
-grep -Fq 'nfs rw,soft,_netdev 0 0' /etc/fstab
+grep -Fq 'nfs auto 0 0' /etc/fstab
 touch /mnt/nfs/.module2-nfs-verify
 rm -f /mnt/nfs/.module2-nfs-verify
 grep -Fxq 'server 172.16.1.1 iburst' /etc/chrony.conf
