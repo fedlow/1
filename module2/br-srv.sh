@@ -52,11 +52,11 @@ while IFS= read -r name; do
   if [[ "$dev" == "enp0s3" ]]; then profile="$name"; break; fi
 done < <(nmcli -g NAME connection show)
 if [[ -n "$profile" ]]; then
-  nmcli connection modify "$profile" ipv4.ignore-auto-dns yes ipv4.dns 192.168.4.2 ipv4.dns-search au-team.irpo
+  nmcli connection modify "$profile" ipv4.ignore-auto-dns yes ipv4.dns "192.168.1.2 192.168.4.2" ipv4.dns-search au-team.irpo
 fi
 cp -a /etc/resolv.conf "/etc/resolv.conf.pre-ad.$(date +%Y%m%d%H%M%S)" 2>/dev/null || true
 rm -f /etc/resolv.conf
-printf 'search au-team.irpo\nnameserver 192.168.4.2\n' > /etc/resolv.conf
+printf 'search au-team.irpo\nnameserver 192.168.1.2\nnameserver 192.168.4.2\n' > /etc/resolv.conf
 chmod 0644 /etc/resolv.conf
 if [[ -n "$profile" ]]; then nmcli connection up "$profile" >/dev/null || true; fi
 
