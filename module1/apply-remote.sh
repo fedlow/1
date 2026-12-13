@@ -112,7 +112,11 @@ write_nft() {
   f="/etc/nftables/${table}.nft"
   command -v nft >/dev/null 2>&1 || pkg nftables
   install -d /etc/nftables /etc/sysconfig
-  printf '%s\n' "$contents" > "$f"
+  # Convert compact nft snippets to native syntax with line breaks before closing braces.
+  printf '%s\n' "$contents" | sed -E \
+    -e 's/[[:space:]]*\{[[:space:]]*/ {\n  /g' \
+    -e 's/[[:space:]]*\}[[:space:]]*/\n}\n/g' \
+    -e 's/;[[:space:]]*/;\n  /g' > "$f"
   local conf=/etc/sysconfig/nftables.conf
   touch "$conf"
   if ! grep -Fq 'include "/etc/nftables/*.nft"' "$conf" && ! grep -Fq "include \"$f\"" "$conf"; then
