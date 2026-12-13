@@ -72,7 +72,7 @@ php_index=/var/www/html/index.php
 perl -0pi -e '
   s/(\$servername\s*=\s*)["\x27][^"\x27]*["\x27]/${1}"localhost"/g;
   s/(\$username\s*=\s*)["\x27][^"\x27]*["\x27]/${1}"web"/g;
-  s/(\$password\s*=\s*)["\x27][^"\x27]*["\x27]/${1}"P@ssw0rd"/g;
+  s/(\$password\s*=\s*)["\x27][^"\x27]*["\x27]/${1}"P\@ssw0rd"/g;
   s/(\$dbname\s*=\s*)["\x27][^"\x27]*["\x27]/${1}"webdb"/g;
 ' "$php_index"
 grep -qE '\$servername[[:space:]]*=[[:space:]]*"localhost"' "$php_index"
