@@ -114,3 +114,6 @@ sshd -t
 systemctl enable --now sshd >/dev/null
 systemctl restart sshd
 
+# Install the document viewer and place the ready exam report on the logged-in user's desktop.
+ROOT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+bash "$ROOT_DIR/module2/hq-cli-desktop.sh"
