@@ -61,3 +61,9 @@ grep -Fq 'install -d -o root -g named -m 0770 /var/named' "$ROOT_DIR/module1/app
 ! grep -Rqi 'BR-FW' "$ROOT_DIR/config" "$ROOT_DIR/lib" "$ROOT_DIR/module1" "$ROOT_DIR/module2" "$ROOT_DIR/bootstrap-ssh.sh" "$ROOT_DIR/run.sh" "$ROOT_DIR/verify.sh"
 ! grep -RIEq '192\.168\.(100|200|99)\.|172\.16\.3\.[156]' "$ROOT_DIR/config" "$ROOT_DIR/lib" "$ROOT_DIR/module1" "$ROOT_DIR/module2"
 echo 'Bash syntax and package invariants: OK'
+
+# The HQ-CLI setup installs LibreOffice and the ready commission DOCX on the user's desktop.
+grep -Fq 'module2/hq-cli-desktop.sh' "$ROOT_DIR/module2/hq-cli.sh"
+grep -Fq 'dnf -y install libreoffice --allowerasing' "$ROOT_DIR/module2/hq-cli-desktop.sh"
+grep -Fq 'REPORT_URL=' "$ROOT_DIR/module2/hq-cli-desktop.sh"
+grep -Fq 'word/document.xml' "$ROOT_DIR/module2/hq-cli-desktop.sh"
