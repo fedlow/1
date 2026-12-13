@@ -30,4 +30,16 @@ if [[ -z "$found" ]]; then
   nmcli connection add type vlan con-name exam-vlan200 ifname enp0s3.200 dev enp0s3 id 200 ipv4.method auto ipv6.method disabled >/dev/null
   found=exam-vlan200
 fi
-nmcli connection up "$found" >/dev/null || true
+# Existing profiles may have been temporarily changed to a static address
+# during recovery. Force DHCP on every run, not only when creating the profile.
+nmcli connection modify "$found" \
+  connection.autoconnect yes \
+  ipv4.method auto \
+  ipv4.addresses "" \
+  ipv4.gateway "" \
+  ipv4.dns "" \
+  ipv4.ignore-auto-dns no \
+  ipv4.dns-search "" \
+  ipv6.method disabled
+nmcli --wait 40 connection up "$found" >/dev/null
+
