@@ -29,7 +29,7 @@ grep -Fq 'ipv4.dns "192.168.1.2 192.168.4.2"' "$ROOT_DIR/module2/br-srv.sh"
 # Task 1: DHCP advertises Samba AD DNS on BR-SRV.
 grep -q 'option domain-name-servers 192.168.4.2;' "$ROOT_DIR/module1/apply-remote.sh"
 
-# Task 2: clean deployments partition the extra disks before creating RAID0.
+# Task 2: clean deployments create RAID0 directly on the two empty extra disks.
 grep -Fq 'mdadm --create /dev/md0 --verbose --level=0 --raid-devices=2 "${clean[0]}" "${clean[1]}" --run' "$ROOT_DIR/module2/hq-srv.sh"
 grep -Fq '/dev/md0 /raid ext4 defaults 0 0' "$ROOT_DIR/module2/hq-srv.sh"
 
@@ -41,7 +41,8 @@ grep -Fq 'install_pkg nfs4-acl-tools nfs-utils' "$ROOT_DIR/module2/hq-srv.sh"
 # Task 4: ISP is stratum 5; clients disable built-in pools and use the correct ISP interface.
 grep -Fq 'pool pool.ntp.org iburst prefer minstratum 4' "$ROOT_DIR/module2/isp.sh"
 grep -Fq 'local stratum 5' "$ROOT_DIR/module2/isp.sh"
-grep -Fq 'server 172.16.1.1 iburst' "$ROOT_DIR/module2/hq-srv.sh"
+grep -Fq "upstream='172.16.1.1'" "$ROOT_DIR/module2/hq-srv.sh"
+grep -Fq 'print "server " upstream " iburst"' "$ROOT_DIR/module2/hq-srv.sh"
 grep -Fq 'server 172.16.1.1 iburst' "$ROOT_DIR/module2/hq-cli.sh"
 grep -Fq 'server 172.16.1.1 iburst' "$ROOT_DIR/module2/hq-rtr.sh"
 grep -Fq 'server 172.16.2.1 iburst' "$ROOT_DIR/module2/br-rtr.sh"
