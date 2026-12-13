@@ -75,7 +75,9 @@ done
 if ! command -v chronyd >/dev/null 2>&1; then install_pkg chrony; fi
 conf=/etc/chrony.conf
 [[ -f "$conf" ]] || touch "$conf"
-grep -qE '^server[[:space:]]+172\.16\.2\.1([[:space:]]|$)' "$conf" || printf '\nserver 172.16.2.1 iburst prefer\n' >> "$conf"
+sed -i 's/^pool /#pool /' "$conf"
+sed -i 's/^server /#server /' "$conf"
+printf '\nserver 172.16.2.1 iburst\n' >> "$conf"
 systemctl enable --now chronyd >/dev/null
 systemctl restart chronyd
 
