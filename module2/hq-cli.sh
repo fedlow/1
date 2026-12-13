@@ -77,8 +77,9 @@ visudo -c >/dev/null
 # NFS automount: HQ-CLI is 192.168.2.2/28, HQ-SRV is 192.168.1.2.
 if ! command -v mount.nfs >/dev/null 2>&1; then install_pkg nfs-utils; fi
 mkdir -p /mnt/nfs
+chmod -R 0777 /mnt/nfs
 if [[ -f /etc/fstab ]]; then grep -vE '[[:space:]]/mnt/nfs[[:space:]]' /etc/fstab > /etc/fstab.exam.tmp || true; else : > /etc/fstab.exam.tmp; fi
-printf '192.168.1.2:/raid/nfs /mnt/nfs nfs rw,soft,_netdev 0 0\n' >> /etc/fstab.exam.tmp
+printf '192.168.1.2:/raid/nfs /mnt/nfs nfs auto 0 0\n' >> /etc/fstab.exam.tmp
 cat /etc/fstab.exam.tmp > /etc/fstab
 rm -f /etc/fstab.exam.tmp
 systemctl daemon-reload
