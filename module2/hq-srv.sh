@@ -8,7 +8,6 @@ if ! command -v mdadm >/dev/null 2>&1; then install_pkg mdadm; fi
 mdadm --assemble --scan >/dev/null 2>&1 || true
 udevadm settle 2>/dev/null || true
 if [[ ! -e /dev/md0 ]]; then
-  if ! command -v parted >/dev/null 2>&1; then install_pkg parted; fi
   mapfile -t disks < <(lsblk -dnbo NAME,SIZE,TYPE | awk '$3=="disk" && $2>=800000000 && $2<=1300000000 {print "/dev/"$1}')
   clean=()
   for d in "${disks[@]}"; do
@@ -19,21 +18,7 @@ if [[ ! -e /dev/md0 ]]; then
     clean+=("$d")
   done
   [[ ${#clean[@]} -ge 2 ]] || { echo 'Не найдены два пустых дополнительных диска 1 ГБ; существующие диски не тронуты.' >&2; exit 31; }
-
-  parts=()
-  for d in "${clean[@]:0:2}"; do
-    parted -s "$d" mklabel msdos
-    parted -s "$d" mkpart primary 1MiB 100%
-    parted -s "$d" set 1 raid on
-    partprobe "$d" 2>/dev/null || true
-  done
-  udevadm settle
-  for d in "${clean[@]:0:2}"; do
-    p="$(lsblk -lnpo NAME,TYPE "$d" | awk '$2=="part" {print $1; exit}')"
-    [[ -b "$p" ]] || { echo "Не создан RAID-раздел на $d." >&2; exit 33; }
-    parts+=("$p")
-  done
-  mdadm --create /dev/md0 --level=0 --raid-devices=2 "${parts[0]}" "${parts[1]}" --run
+  mdadm --create /dev/md0 --verbose --level=0 --raid-devices=2 "${clean[0]}" "${clean[1]}" --run
   udevadm settle
 fi
 
@@ -54,9 +39,10 @@ rm -f /etc/fstab.exam.tmp
 systemctl daemon-reload
 mountpoint -q /raid || mount -av
 
-if ! command -v exportfs >/dev/null 2>&1; then install_pkg nfs-utils; fi
+if ! command -v exportfs >/dev/null 2>&1; then install_pkg nfs4-acl-tools nfs-utils; fi
+install_pkg nfs4-acl-tools nfs-utils
 mkdir -p /raid/nfs
-chmod 0777 /raid/nfs
+chmod -R 0777 /raid/nfs
 if [[ -f /etc/exports ]]; then grep -vE '^/raid/nfs[[:space:]]' /etc/exports > /etc/exports.exam.tmp || true; else : > /etc/exports.exam.tmp; fi
 printf '/raid/nfs %s(rw,no_root_squash,sync,no_subtree_check)\n' "$NFS_NET" >> /etc/exports.exam.tmp
 cat /etc/exports.exam.tmp > /etc/exports
