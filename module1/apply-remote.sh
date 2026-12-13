@@ -135,7 +135,7 @@ case "$NODE" in
     ensure_eth enp0s8 manual 172.16.1.1/28
     ensure_eth enp0s9 manual 172.16.2.1/28
     ensure_forwarding
-    write_nft exam_nat_isp 'table inet exam_nat_isp { chain postrouting { type nat hook postrouting priority srcnat; oifname "enp0s3" masquerade } }'
+    write_nft exam_nat_isp 'table inet exam_nat_isp { chain postrouting { type nat hook postrouting priority srcnat; oifname "enp0s3" masquerade; } }'
     ;;
   HQ-RTR)
     set_hostname_and_hosts hq-rtr
