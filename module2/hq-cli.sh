@@ -88,7 +88,9 @@ mountpoint -q /mnt/nfs || mount /mnt/nfs
 if ! command -v chronyd >/dev/null 2>&1; then install_pkg chrony; fi
 conf=/etc/chrony.conf
 [[ -f "$conf" ]] || touch "$conf"
-grep -qE '^server[[:space:]]+172\.16\.1\.1([[:space:]]|$)' "$conf" || printf '\nserver 172.16.1.1 iburst prefer\n' >> "$conf"
+sed -i '/^pool /s/^/#/' "$conf"
+sed -i '/^server /s/^/#/' "$conf"
+printf '\nserver 172.16.1.1 iburst\n' >> "$conf"
 systemctl enable --now chronyd >/dev/null
 systemctl restart chronyd
 
