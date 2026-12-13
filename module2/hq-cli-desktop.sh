@@ -27,14 +27,16 @@ if ! command -v libreoffice >/dev/null 2>&1; then
     install_pkg libreoffice-writer
   fi
 fi
-WRITER_ENTRY="$(find /usr/share/applications -maxdepth 1 -type f -iname '*writer*.desktop' -printf '%f\\n' 2>/dev/null | head -n 1)"
+WRITER_DESKTOP_PATH="$(find /usr/share/applications -maxdepth 1 -type f -iname '*writer*.desktop' -print -quit 2>/dev/null)"
+WRITER_ENTRY="${WRITER_DESKTOP_PATH##*/}"
 if [[ -z "$WRITER_ENTRY" ]]; then
   if command -v dnf >/dev/null 2>&1; then
     dnf -y install libreoffice-writer libreoffice-filters --allowerasing
   else
     install_pkg libreoffice-writer
   fi
-  WRITER_ENTRY="$(find /usr/share/applications -maxdepth 1 -type f -iname '*writer*.desktop' -printf '%f\\n' 2>/dev/null | head -n 1)"
+  WRITER_DESKTOP_PATH="$(find /usr/share/applications -maxdepth 1 -type f -iname '*writer*.desktop' -print -quit 2>/dev/null)"
+WRITER_ENTRY="${WRITER_DESKTOP_PATH##*/}"
 fi
 command -v libreoffice >/dev/null 2>&1 || { echo "Команда LibreOffice не найдена после установки." >&2; exit 1; }
 [[ -n "$WRITER_ENTRY" ]] || { echo "Ярлык LibreOffice Writer не найден после установки." >&2; exit 1; }
