@@ -41,7 +41,7 @@ CFG
 cat > /etc/ansible/hosts <<'INV'
 [servers]
 hq-srv ansible_host=192.168.1.2 ansible_user=sshuser ansible_port=2026
-hq-cli ansible_host=192.168.2.2 ansible_user=sshuser ansible_port=2026
+hq-cli ansible_host=192.168.56.105 ansible_user=sshuser ansible_port=2026
 
 [routers]
 hq-rtr ansible_host=192.168.1.1 ansible_user=net_admin ansible_port=2026
