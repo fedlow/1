@@ -12,6 +12,8 @@ grep -q 'ansible_port=2026' "$ROOT_DIR/module2/ansible.sh"
 grep -Fq 'P\@ssw0rd' "$ROOT_DIR/module2/hq-srv.sh"
 grep -q 'install_pkg docker-ce docker-ce-cli' "$ROOT_DIR/module2/br-srv.sh"
 grep -q 'install_pkg docker-compose' "$ROOT_DIR/module2/br-srv.sh"
+grep -q 'use_fully_qualified_names = False' "$ROOT_DIR/module2/hq-cli.sh"
+grep -q 'sss_cache -E' "$ROOT_DIR/module2/hq-cli.sh"
 grep -q 'systemctl restart samba' "$ROOT_DIR/module2/br-srv.sh"
 grep -q 'sed -ri' "$ROOT_DIR/module2/br-srv.sh"
 # The generated ISP nftables rule must terminate the masquerade statement.
