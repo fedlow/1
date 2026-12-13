@@ -10,6 +10,8 @@ grep -q '^SSH_PORT="2026"$' "$ROOT_DIR/config/inventory.env"
 grep -q 'ansible_port=2026' "$ROOT_DIR/module2/ansible.sh"
 # Perl replacement must preserve the literal @ in the PHP DB password.
 grep -Fq 'P\@ssw0rd' "$ROOT_DIR/module2/hq-srv.sh"
+grep -q 'install_pkg docker-ce docker-ce-cli' "$ROOT_DIR/module2/br-srv.sh"
+grep -q 'install_pkg docker-compose' "$ROOT_DIR/module2/br-srv.sh"
 # The generated ISP nftables rule must terminate the masquerade statement.
 grep -Fq 'oifname "enp0s3" masquerade;' "$ROOT_DIR/module1/apply-remote.sh"
 grep -Fq 'nft -c -f "$f"' "$ROOT_DIR/module1/apply-remote.sh"
