@@ -25,14 +25,14 @@ getent hosts github.com
 ```bash
 dnf -y install git openssh-clients
 mkdir -p /root/module2
-git clone https://github.com/fedlow/1.git /root/module2/module1-module2-automation
-cd /root/module2/module1-module2-automation
+git clone https://github.com/fedlow/1.git /root/netlab
+cd /root/netlab
 ```
 
 При последующих запусках обновляй уже скачанный репозиторий, не клонируй его повторно:
 
 ```bash
-cd /root/module2/module1-module2-automation
+cd /root/netlab
 git pull --ff-only
 ```
 
