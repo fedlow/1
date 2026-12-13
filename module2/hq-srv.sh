@@ -68,7 +68,27 @@ systemctl enable --now rpcbind nfs-server >/dev/null
 if ! command -v chronyd >/dev/null 2>&1; then install_pkg chrony; fi
 conf=/etc/chrony.conf
 [[ -f "$conf" ]] || touch "$conf"
-grep -qE '^server[[:space:]]+172\.16\.1\.1([[:space:]]|$)' "$conf" || printf '\nserver 172.16.1.1 iburst prefer\n' >> "$conf"
+upstream='172.16.1.1'
+tmp="${conf}.exam.tmp"
+awk -v upstream="$upstream" '
+  $1 == "pool" || $1 == "server" {
+    if ($1 == "server" && $2 == upstream && !source_found) {
+      print "server " upstream " iburst"
+      source_found=1
+    } else if ($1 == "server" && $2 == upstream) {
+      next
+    } else {
+      print "# disabled default NTP source: " $0
+    }
+    next
+  }
+  { print }
+  END {
+    if (!source_found) print "server " upstream " iburst"
+  }
+' "$conf" > "$tmp"
+cat "$tmp" > "$conf"
+rm -f "$tmp"
 systemctl enable --now chronyd >/dev/null
 systemctl restart chronyd
 
