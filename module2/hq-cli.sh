@@ -78,9 +78,10 @@ visudo -c >/dev/null
 if ! command -v mount.nfs >/dev/null 2>&1; then install_pkg nfs-utils; fi
 mkdir -p /mnt/nfs
 if [[ -f /etc/fstab ]]; then grep -vE '[[:space:]]/mnt/nfs[[:space:]]' /etc/fstab > /etc/fstab.exam.tmp || true; else : > /etc/fstab.exam.tmp; fi
-printf '192.168.1.2:/raid/nfs /mnt/nfs nfs defaults,_netdev 0 0\n' >> /etc/fstab.exam.tmp
+printf '192.168.1.2:/raid/nfs /mnt/nfs nfs rw,soft,_netdev 0 0\n' >> /etc/fstab.exam.tmp
 cat /etc/fstab.exam.tmp > /etc/fstab
 rm -f /etc/fstab.exam.tmp
+systemctl daemon-reload
 mountpoint -q /mnt/nfs || mount /mnt/nfs
 
 # Chrony client uses the ISP HQ-facing address.
