@@ -85,7 +85,7 @@ fi
 [[ -f "$ISO_MNT/compose.yaml" ]] || { echo 'Не найден compose.yaml в Additional.iso.' >&2; exit 42; }
 [[ -d "$ISO_MNT/docker" ]] || { echo 'Не найдена папка /docker в Additional.iso.' >&2; exit 43; }
 if ! docker compose version >/dev/null 2>&1; then
-  if command -v dnf >/dev/null 2>&1; then install_pkg docker-compose-v2 || install_pkg docker-compose-plugin; fi
+  if command -v dnf >/dev/null 2>&1; then install_pkg docker-compose || install_pkg docker-compose; fi
 fi
 docker compose version >/dev/null
 shopt -s nullglob
