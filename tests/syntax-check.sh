@@ -1,0 +1,13 @@
+#!/usr/bin/env bash
+set -Eeuo pipefail
+ROOT_DIR="$(cd "$(dirname "$0")/.." && pwd)"
+while IFS= read -r -d '' f; do
+  bash -n "$f"
+done < <(find "$ROOT_DIR" -type f -name '*.sh' -print0)
+
+# Runtime connections and the Ansible inventory must use TCP/2026.
+grep -q '^SSH_PORT="2026"$' "$ROOT_DIR/config/inventory.env"
+grep -q 'ansible_port=2026' "$ROOT_DIR/module2/ansible.sh"
+! grep -Rqi 'BR-FW' "$ROOT_DIR/config" "$ROOT_DIR/lib" "$ROOT_DIR/module1" "$ROOT_DIR/module2" "$ROOT_DIR/bootstrap-ssh.sh" "$ROOT_DIR/run.sh" "$ROOT_DIR/verify.sh"
+! grep -RIEq '192\.168\.(100|200|99)\.|172\.16\.3\.[156]' "$ROOT_DIR/config" "$ROOT_DIR/lib" "$ROOT_DIR/module1" "$ROOT_DIR/module2"
+echo 'Bash syntax and package invariants: OK'

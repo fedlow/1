@@ -1,0 +1,26 @@
+ПОДГОТОВКА SSH НА ШЕСТИ ВМ (РЕЗЕРВНЫЙ ВАРИАНТ)
+
+Обычный способ — запустить run.sh на HQ-CLI: он сам включает SSH/2026 на удалённых ВМ.
+Этот файл нужен только если первичное SSH-подключение к конкретной ВМ с HQ-CLI недоступно.
+
+На консоли каждой ВМ войти под root и выполнить одну подходящую команду:
+
+ISP:
+  bash prepare-all-vms.sh ISP
+
+HQ-RTR:
+  bash prepare-all-vms.sh HQ-RTR
+
+BR-RTR:
+  bash prepare-all-vms.sh BR-RTR
+
+HQ-SRV:
+  bash prepare-all-vms.sh HQ-SRV
+
+BR-SRV:
+  bash prepare-all-vms.sh BR-SRV
+
+HQ-CLI:
+  bash prepare-all-vms.sh HQ-CLI
+
+Файл prepare-all-vms.sh должен лежать в распакованном каталоге комплекта. Скрипт создаёт/настраивает нужную локальную учётную запись, sudo и SSH/2026; для HQ-SRV и BR-SRV также задаёт AllowUsers sshuser, MaxAuthTries 2 и баннер Authorized access only.
