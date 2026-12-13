@@ -71,7 +71,7 @@ install -d -m 0755 /etc/sudoers.d
 cat > /etc/sudoers.d/hq <<'SUDO'
 %hq ALL=(ALL) NOPASSWD: /bin/cat, /usr/bin/cat, /bin/grep, /usr/bin/grep, /bin/id, /usr/bin/id
 SUDO
-chmod 0400 /etc/sudoers.d/hq
+chmod 0440 /etc/sudoers.d/hq
 visudo -c >/dev/null
 
 # NFS automount: HQ-CLI is 192.168.2.2/28, HQ-SRV is 192.168.1.2.
