@@ -33,8 +33,16 @@ if [[ -f /var/lib/samba/private/krb5.conf ]]; then cp -f /var/lib/samba/private/
 if grep -q '^\[global\]' /etc/samba/smb.conf && ! grep -q '^\s*dns forwarder' /etc/samba/smb.conf; then
   sed -i '/^\[global\]/a\\tdns forwarder = 77.88.8.8' /etc/samba/smb.conf
 fi
+# Replace stale systemd-resolved stub forwarder from the initial Samba configuration.
+if grep -qE '^[[:space:]]*dns forwarder[[:space:]]*=' /etc/samba/smb.conf; then
+  sed -ri 's|^[[:space:]]*dns forwarder[[:space:]]*=.*|\tdns forwarder = 77.88.8.8|' /etc/samba/smb.conf
+else
+  sed -i '/^\[global\]/a\	dns forwarder = 77.88.8.8' /etc/samba/smb.conf
+fi
 # RED OS 8 service unit is samba.service for the AD DC.
 systemctl enable --now samba
+testparm -s >/dev/null
+systemctl restart samba
 samba-tool domain info 127.0.0.1 >/dev/null
 
 # Point NetworkManager and the resolver at the Samba DNS service on BR-SRV.
