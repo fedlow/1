@@ -79,7 +79,7 @@ systemctl enable --now docker >/dev/null
 ISO_MNT=/mnt/additional-iso
 mkdir -p "$ISO_MNT"
 if ! mountpoint -q "$ISO_MNT"; then
-  iso_dev="$(lsblk -brpno NAME,TYPE,SIZE | awk '$2=="rom" && $3+0>100000000 {print $1; exit}')"
+  iso_dev="$(lsblk -brpno NAME,TYPE,FSTYPE | awk '$2=="rom" && $3=="iso9660" {print $1; exit}')"
   if [[ -n "$iso_dev" ]]; then mount -o ro "$iso_dev" "$ISO_MNT" 2>/dev/null || true; fi
 fi
 [[ -f "$ISO_MNT/compose.yaml" ]] || { echo 'Не найден compose.yaml в Additional.iso.' >&2; exit 42; }
