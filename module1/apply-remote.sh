@@ -108,7 +108,8 @@ SYSCTL
   sysctl --system >/dev/null
 }
 write_nft() {
-  local table="$1" contents="$2" f="/etc/nftables/${table}.nft"
+  local table="$1" contents="$2" f
+  f="/etc/nftables/${table}.nft"
   command -v nft >/dev/null 2>&1 || pkg nftables
   install -d /etc/nftables /etc/sysconfig
   printf '%s\n' "$contents" > "$f"
