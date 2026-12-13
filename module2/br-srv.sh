@@ -73,7 +73,7 @@ systemctl restart chronyd
 
 # Docker stack from Additional.iso; detect the data CD by size, not by assuming sr0/sr1.
 if ! command -v docker >/dev/null 2>&1; then
-  install_pkg docker-engine docker-compose-v2 || install_pkg docker docker-compose-plugin
+  install_pkg docker-ce docker-ce-cli && install_pkg docker-compose
 fi
 systemctl enable --now docker >/dev/null
 ISO_MNT=/mnt/additional-iso
