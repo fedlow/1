@@ -117,6 +117,7 @@ write_nft() {
     -e 's/[[:space:]]*\{[[:space:]]*/ {\n  /g' \
     -e 's/[[:space:]]*\}[[:space:]]*/\n}\n/g' \
     -e 's/;[[:space:]]*/;\n  /g' > "$f"
+  nft -c -f "$f"
   local conf=/etc/sysconfig/nftables.conf
   touch "$conf"
   if ! grep -Fq 'include "/etc/nftables/*.nft"' "$conf" && ! grep -Fq "include \"$f\"" "$conf"; then
