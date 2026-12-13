@@ -252,7 +252,7 @@ FRR
     ensure_user sshuser 2026 wheel
     # BIND authoritative forward and reverse zones.
     if ! command -v named >/dev/null 2>&1; then pkg bind bind-utils; fi
-    install -d -o root -g named -m 0750 /var/named
+    install -d -o root -g named -m 0770 /var/named
     cat > /var/named/au-team.irpo.zone <<'ZONE'
 $TTL 3600
 @ IN SOA hq-srv.au-team.irpo. hostmaster.au-team.irpo. ( 2026121301 3600 900 604800 3600 )
