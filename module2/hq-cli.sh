@@ -44,6 +44,19 @@ else
   command -v system-auth >/dev/null 2>&1 || { echo 'Не найден system-auth/realmd для присоединения HQ-CLI к домену.' >&2; exit 51; }
   system-auth write ad AU-TEAM.IRPO hq-cli AU-TEAM Administrator "$LAB_PASSWORD"
 fi
+# The exam uses short AD logins (hquserN) and the short group name (hq).
+SSSD_CONF=/etc/sssd/sssd.conf
+if [[ -f "$SSSD_CONF" ]]; then
+  if grep -qE '^\[domain/au-team\.irpo\]' "$SSSD_CONF"; then
+    if grep -qE '^[[:space:]]*use_fully_qualified_names[[:space:]]*=' "$SSSD_CONF"; then
+      sed -ri '/^\[domain\/au-team\.irpo\]/,/^\[/{s/^[[:space:]]*use_fully_qualified_names[[:space:]]*=.*/use_fully_qualified_names = False/;}' "$SSSD_CONF"
+    else
+      sed -i '/^\[domain\/au-team\.irpo\]/a use_fully_qualified_names = False' "$SSSD_CONF"
+    fi
+    chmod 0600 "$SSSD_CONF"
+  fi
+fi
+command -v sss_cache >/dev/null 2>&1 && sss_cache -E || true
 systemctl enable --now sssd >/dev/null
 systemctl restart sssd
 for attempt in 1 2 3 4 5; do
