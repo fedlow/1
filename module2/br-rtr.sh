@@ -8,4 +8,4 @@ conf=/etc/chrony.conf
 grep -qE '^server[[:space:]]+172\.16\.2\.1([[:space:]]|$)' "$conf" || printf '\nserver 172.16.2.1 iburst prefer\n' >> "$conf"
 systemctl enable --now chronyd >/dev/null
 systemctl restart chronyd
-timedatectl set-timezone Europe/Moscow
+timedatectl set-timezone Europe/Samara
