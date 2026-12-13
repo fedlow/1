@@ -2,7 +2,7 @@
 set -Eeuo pipefail
 NODE="${NODE:?NODE is required}"
 DOMAIN="au-team.irpo"
-TZ_LAB="Europe/Moscow"
+TZ_LAB="Europe/Samara"
 LAB_PASSWORD='P@ssw0rd'
 OSPF_PASSWORD='AUteam2026'
 
