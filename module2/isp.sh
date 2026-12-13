@@ -6,8 +6,36 @@ install_pkg() { if command -v dnf >/dev/null 2>&1; then dnf -y install "$@"; els
 if ! command -v chronyd >/dev/null 2>&1; then install_pkg chrony; fi
 conf=/etc/chrony.conf
 [[ -f "$conf" ]] || touch "$conf"
-grep -qE '^[[:space:]]*pool[[:space:]]|^[[:space:]]*server[[:space:]]' "$conf" || printf '\npool 2.pool.ntp.org iburst\n' >> "$conf"
-grep -qE '^[[:space:]]*local[[:space:]]+stratum[[:space:]]+5' "$conf" || printf '\nlocal stratum 5\n' >> "$conf"
+tmp="${conf}.exam.tmp"
+awk '
+  $1 == "pool" {
+    if ($2 == "pool.ntp.org" && !pool_found) {
+      print "pool pool.ntp.org iburst prefer minstratum 4"
+      pool_found=1
+    } else if ($2 == "pool.ntp.org") {
+      next
+    } else {
+      print "# disabled default NTP source: " $0
+    }
+    next
+  }
+  $1 == "server" {
+    print "# disabled default NTP source: " $0
+    next
+  }
+  $1 == "local" && $2 == "stratum" {
+    if (!local_found) print "local stratum 5"
+    local_found=1
+    next
+  }
+  { print }
+  END {
+    if (!pool_found) print "pool pool.ntp.org iburst prefer minstratum 4"
+    if (!local_found) print "local stratum 5"
+  }
+' "$conf" > "$tmp"
+cat "$tmp" > "$conf"
+rm -f "$tmp"
 grep -qE '^[[:space:]]*allow[[:space:]]+172\.16\.0\.0/12' "$conf" || printf 'allow 172.16.0.0/12\n' >> "$conf"
 grep -qE '^[[:space:]]*allow[[:space:]]+192\.168\.0\.0/16' "$conf" || printf 'allow 192.168.0.0/16\n' >> "$conf"
 systemctl enable --now chronyd >/dev/null
