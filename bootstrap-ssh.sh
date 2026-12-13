@@ -89,6 +89,7 @@ printf 'sshuser ALL=(ALL) NOPASSWD: ALL\n' > /etc/sudoers.d/sshuser-automation
 chmod 0440 /etc/sudoers.d/sshuser-automation
 visudo -cf /etc/sudoers.d/sshuser-automation >/dev/null
 install -d -o sshuser -g sshuser -m 0700 /home/sshuser/.ssh
+touch /home/sshuser/.ssh/authorized_keys
 grep -qxF "$PUBKEY" /home/sshuser/.ssh/authorized_keys || printf '%s\n' "$PUBKEY" >> /home/sshuser/.ssh/authorized_keys
 chown sshuser:sshuser /home/sshuser/.ssh/authorized_keys
 chmod 0600 /home/sshuser/.ssh/authorized_keys
