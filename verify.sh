@@ -25,8 +25,15 @@ remote_run BR-SRV 'sudo -n systemctl is-active --quiet samba && sudo -n systemct
 for s in sssd chronyd sshd; do systemctl is-active --quiet "$s"; done
 getent passwd hquser1 >/dev/null
 getent group hq >/dev/null
+sudo_rules="$(sudo -l -U hquser1 2>/dev/null)" || die "Samba AD: hquser1 не получает sudo-права группы hq."
+for allowed in /bin/cat /usr/bin/cat /bin/grep /usr/bin/grep /bin/id /usr/bin/id; do
+  grep -Fq "$allowed" <<<"$sudo_rules" || die "Samba AD: в sudoers отсутствует разрешённая команда $allowed."
+done
+! grep -Eq 'NOPASSWD:[[:space:]]+ALL([,[:space:]]|$)' <<<"$sudo_rules" || die "Samba AD: обнаружено неограниченное sudo для hquser1."
 mountpoint -q /mnt/nfs
 grep -Fq 'nfs rw,soft,_netdev 0 0' /etc/fstab
+touch /mnt/nfs/.module2-nfs-verify
+rm -f /mnt/nfs/.module2-nfs-verify
 grep -Fxq 'server 172.16.1.1 iburst' /etc/chrony.conf
 rpm -q yandex-browser-stable >/dev/null
 
