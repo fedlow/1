@@ -300,6 +300,7 @@ ZONE
       fi
       grep -qE '^[[:space:]]*recursion[[:space:]]+' /etc/named.conf || sed -i '/^[[:space:]]*options[[:space:]]*{/a\  recursion yes;' /etc/named.conf
       grep -qE '^[[:space:]]*allow-recursion[[:space:]]*\{' /etc/named.conf || sed -i '/^[[:space:]]*options[[:space:]]*{/a\  allow-recursion { any; };' /etc/named.conf
+      grep -qE '^[[:space:]]*allow-transfer[[:space:]]*\{' /etc/named.conf || sed -i '/^[[:space:]]*options[[:space:]]*{/a\  allow-transfer { 192.168.4.2; };' /etc/named.conf
     else
       cat > /etc/named.conf <<'NAMED'
 options { directory "/var/named"; listen-on port 53 { 127.0.0.1; 192.168.1.2; }; listen-on-v6 { none; }; allow-query { any; }; allow-recursion { any; }; recursion yes; forwarders { 77.88.8.8; }; };
