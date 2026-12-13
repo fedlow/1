@@ -44,9 +44,9 @@ grep -Fq 'server 172.16.1.1 iburst' "$ROOT_DIR/module2/hq-cli.sh"
 grep -Fq 'server 172.16.2.1 iburst' "$ROOT_DIR/module2/br-rtr.sh"
 grep -Fq 'server 172.16.2.1 iburst' "$ROOT_DIR/module2/br-srv.sh"
 grep -Fq '# disabled default NTP source:' "$ROOT_DIR/module2/hq-srv.sh"
-grep -Fq "sed -i '/^pool /s/^/#/'" "$ROOT_DIR/module2/hq-cli.sh"
+grep -Fq "sed -ri '/^[[:space:]]*(pool|server)[[:space:]]/" "$ROOT_DIR/module2/hq-cli.sh"
 grep -Fq 'disabled by module2 NTP:' "$ROOT_DIR/module2/br-rtr.sh"
-grep -Fq "sed -i 's/^pool /#pool /'" "$ROOT_DIR/module2/br-srv.sh"
+grep -Fq "sed -ri '/^[[:space:]]*(pool|server)[[:space:]]/" "$ROOT_DIR/module2/br-srv.sh"
 
 # Generated firewall and BIND configuration invariants.
 grep -Fq 'oifname "enp0s3" masquerade;' "$ROOT_DIR/module1/apply-remote.sh"
