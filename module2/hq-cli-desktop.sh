@@ -7,9 +7,16 @@ PASSWD_RECORD="$(getent passwd "$DESKTOP_USER" || true)"
 USER_HOME="$(cut -d: -f6 <<<"$PASSWD_RECORD")"
 USER_GROUP="$(id -gn "$DESKTOP_USER")"
 
+dnf_install() {
+  if command -v systemctl >/dev/null 2>&1 && systemctl is-active --quiet dnfdaemon 2>/dev/null; then
+    systemctl stop dnfdaemon >/dev/null 2>&1 || true
+  fi
+  dnf -y install "$@"
+}
+
 install_pkg() {
   if command -v dnf >/dev/null 2>&1; then
-    dnf -y install "$@"
+    dnf_install "$@"
   elif command -v apt-get >/dev/null 2>&1; then
     apt-get update -qq
     apt-get install -y "$@"
@@ -22,7 +29,7 @@ install_pkg() {
 # LibreOffice is the GUI office suite used to open DOCX files on RED OS 8.
 if ! command -v libreoffice >/dev/null 2>&1; then
   if command -v dnf >/dev/null 2>&1; then
-    dnf -y install libreoffice --allowerasing
+    dnf_install libreoffice --allowerasing
   else
     install_pkg libreoffice-writer
   fi
@@ -31,7 +38,7 @@ WRITER_DESKTOP_PATH="$(find /usr/share/applications -maxdepth 1 -type f -iname '
 WRITER_ENTRY="${WRITER_DESKTOP_PATH##*/}"
 if [[ -z "$WRITER_ENTRY" ]]; then
   if command -v dnf >/dev/null 2>&1; then
-    dnf -y install libreoffice-writer libreoffice-filters --allowerasing
+    dnf_install libreoffice-writer libreoffice-filters --allowerasing
   else
     install_pkg libreoffice-writer
   fi
