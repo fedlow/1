@@ -6,7 +6,7 @@ DOMAIN='au-team.irpo'
 install_pkg() { if command -v dnf >/dev/null 2>&1; then dnf -y install "$@"; else apt-get update -qq && apt-get install -y "$@"; fi; }
 
 hostnamectl set-hostname hq-cli.au-team.irpo
-timedatectl set-timezone Europe/Moscow
+timedatectl set-timezone Europe/Samara
 
 # Direct the domain-join DNS queries to the Samba AD DC on BR-SRV.
 profile=""
