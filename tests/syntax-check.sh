@@ -120,6 +120,10 @@ echo 'Bash syntax and package invariants: OK'
 ! grep -Eq 'sshpass|-[pP] 22|2026.*22|22.*2026' "$ROOT_DIR/bootstrap-ssh.sh"
 grep -Fq 'prepare-local-key.sh' "$ROOT_DIR/bootstrap-ssh.sh"
 grep -q 'ansible_port=2026' "$ROOT_DIR/module2/ansible.sh"
+grep -Fq 'prepare-local-key.sh' "$ROOT_DIR/bootstrap-ssh.sh"
+grep -Fq 'bash "$ROOT_DIR/run.sh" ssh' "$ROOT_DIR/menu.sh"
+grep -Fq 'bash "$ROOT_DIR/run.sh" "$module"' "$ROOT_DIR/menu.sh"
+grep -Fq 'if [[ "$ACTION" == ssh ]]' "$ROOT_DIR/run.sh"
 
 # Regression checks for previously fixed setup failures.
 grep -Fq 'P\@ssw0rd' "$ROOT_DIR/module2/hq-srv.sh"
