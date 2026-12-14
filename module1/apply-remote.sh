@@ -7,7 +7,13 @@ LAB_PASSWORD='P@ssw0rd'
 OSPF_PASSWORD='P@ssw0rd'
 
 pkg() {
-  if command -v dnf >/dev/null 2>&1; then dnf -y install "$@"
+  if command -v dnf >/dev/null 2>&1; then
+  if pgrep -x dnf >/dev/null 2>&1; then
+    echo "Уже запущен другой dnf (PID: $(pgrep -x dnf | paste -sd, -)); не запускаю вторую установку." >&2
+    exit 90
+  fi
+  systemctl stop dnfdaemon.service >/dev/null 2>&1 || true
+  dnf -y --disablerepo=r7-office install "$@"
   elif command -v apt-get >/dev/null 2>&1; then apt-get update -qq && apt-get install -y "$@"
   else echo "No supported package manager" >&2; exit 1; fi
 }
