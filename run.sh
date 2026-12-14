@@ -14,6 +14,12 @@ case "$MODULE" in
     ;;
 esac
 
+case "$MODULE" in
+  1) [[ -f "$ROOT_DIR/module1/verify.sh" ]] || die 'Не установлен комплект overlay. Установи DEMO2026-automation-overlay.zip и повтори запуск.' ;;
+  2) [[ -f "$ROOT_DIR/module2/verify.sh" ]] || die 'Не установлен комплект overlay. Установи DEMO2026-automation-overlay.zip и повтори запуск.' ;;
+  3) [[ -f "$ROOT_DIR/module3/apply.sh" && -f "$ROOT_DIR/module3/verify.sh" ]] || die 'Не установлен комплект overlay. Установи DEMO2026-automation-overlay.zip и повтори запуск.' ;;
+esac
+
 stamp="$(date +%Y%m%d-%H%M%S)"
 mkdir -p "$ROOT_DIR/logs"
 exec > >(tee -a "$ROOT_DIR/logs/module${MODULE}-$stamp.log") 2>&1
