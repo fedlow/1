@@ -4,7 +4,7 @@ NODE="${NODE:?NODE is required}"
 DOMAIN="au-team.irpo"
 TZ_LAB="Europe/Samara"
 LAB_PASSWORD='P@ssw0rd'
-OSPF_PASSWORD='AUteam2026'
+OSPF_PASSWORD='P@ssw0rd'
 
 pkg() {
   if command -v dnf >/dev/null 2>&1; then dnf -y install "$@"
