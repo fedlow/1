@@ -14,7 +14,7 @@ remote_run ISP 'systemctl is-active --quiet chronyd && systemctl is-active --qui
 remote_run HQ-RTR 'sudo -n systemctl is-active --quiet frr && sudo -n systemctl is-active --quiet dhcpd && sudo -n systemctl is-active --quiet nftables && sudo -n systemctl is-active --quiet sshd'
 remote_run HQ-RTR 'sudo -n grep -Fq "option domain-name-servers 192.168.4.2;" /etc/dhcp/dhcpd.conf'
 remote_run ISP 'grep -Fxq "pool pool.ntp.org iburst prefer minstratum 4" /etc/chrony.conf && grep -Fxq "local stratum 5" /etc/chrony.conf'
-remote_run HQ-RTR 'sudo -n grep -Fxq "server 172.16.1.1 iburst" /etc/chrony.conf && sudo -n chronyc sources -n | grep -Fq "^*"'
+remote_run HQ-RTR 'sudo -n grep -Fxq "server 172.16.1.1 iburst" /etc/chrony.conf && sudo -n chronyc tracking | grep -Eq "Leap status[[:space:]]*:[[:space:]]*Normal" && sudo -n chronyc sources -n | grep -Fq "^*"'
 remote_run HQ-SRV 'sudo -n grep -Fxq "server 172.16.1.1 iburst" /etc/chrony.conf && sudo -n chronyc sources -n | grep -Fq "^*" && sudo -n mdadm --detail /dev/md0 | grep -q "Raid Level : raid0" && sudo -n test -s /etc/mdadm.conf && sudo -n blkid -s TYPE -o value /dev/md0 | grep -qx ext4'
 remote_run BR-RTR 'sudo -n grep -Fxq "server 172.16.2.1 iburst" /etc/chrony.conf && sudo -n chronyc sources -n | grep -Fq "^*"'
 remote_run BR-SRV 'sudo -n grep -Fxq "server 172.16.2.1 iburst" /etc/chrony.conf && sudo -n chronyc sources -n | grep -Fq "^*"'
