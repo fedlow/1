@@ -12,6 +12,37 @@ if [[ ! -s "$SSH_KEY_FILE" ]]; then ssh-keygen -q -t ed25519 -N '' -f "$SSH_KEY_
 chmod 600 "$SSH_KEY_FILE"
 PUBKEY="$(cat "${SSH_KEY_FILE}.pub")"
 
+# All management connections use the Host-Only network. In particular, ISP is
+# 192.168.56.100 here; 172.16.1.1 is its WAN-facing exam address, not the
+# controller-management address.
+port_open() {
+  local host="$1" port="$2"
+  timeout 3 bash -c ":</dev/tcp/${host}/${port}" >/dev/null 2>&1
+}
+missing=()
+while IFS='|' read -r node host oldport; do
+  [[ -n "$node" ]] || continue
+  if ! port_open "$host" 2026 && ! port_open "$host" "$oldport"; then
+    missing+=("$node ($host): TCP/2026 и TCP/$oldport недоступны")
+  fi
+done <<EOF_PORTS
+ISP|${ISP_HOST}|${ISP_BOOTSTRAP_PORT}
+HQ-RTR|${HQ_RTR_HOST}|${HQ_RTR_BOOTSTRAP_PORT}
+BR-RTR|${BR_RTR_HOST}|${BR_RTR_BOOTSTRAP_PORT}
+HQ-SRV|${HQ_SRV_HOST}|${HQ_SRV_BOOTSTRAP_PORT}
+BR-SRV|${BR_SRV_HOST}|${BR_SRV_BOOTSTRAP_PORT}
+EOF_PORTS
+if (( ${#missing[@]} )); then
+  printf '\nНет начального SSH-доступа к следующим ВМ:\n' >&2
+  printf '  - %s\n' "${missing[@]}" >&2
+  printf '\nЭто нельзя исправить удалённо: на консоли каждой указанной ВМ один раз выполни:\n' >&2
+  printf '  curl -fsSL https://raw.githubusercontent.com/fedlow/1/main/prepare/prepare-local.sh -o /root/prepare-local.sh\n' >&2
+  printf '  bash /root/prepare-local.sh ИМЯ-ВМ\n' >&2
+  printf '\nЗатем снова запусти bootstrap-ssh.sh на HQ-CLI. Скрипт не будет\n' >&2
+  printf 'пытаться подключаться к WAN-адресу ISP и не начнёт менять модули.\n' >&2
+  exit 20
+fi
+
 remote_bootstrap() {
   local node="$1" host="$2" user="$3" pass="$4" oldport="$5" sudo_mode="$6"
   local connect_port="$oldport"
