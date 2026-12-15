@@ -1,0 +1,431 @@
+DEMO-2026 — ШПАРГАЛКА ПО ЗАДАНИЯМ 1–5
+RED OS 8.0.2 | Модуль 1 | VirtualBox | NetworkManager
+
+ВАЖНО
+-------
+Команды настройки выполняются на той ВМ, которая указана в заголовке.
+На HQ-CLI запускать только централизованные команды из раздела 5.
+Для настройки адресов использовать nmtui. Перед настройкой проверить имена
+интерфейсов командой: ip -br link
+
+Не путать:
+  экзаменационная сеть — 172.16.x.x и 192.168.x.x;
+  служебная Host-Only сеть — 192.168.56.x, только для управления ВМ.
+Не задавать шлюз на LAN/VLAN-интерфейсах, если он не указан ниже.
+Не выполнять nft flush ruleset.
+Не запускать одновременно ручную настройку и повторное применение скрипта
+bash run.sh 1: это повторно меняет конфигурацию всех узлов.
+
+============================================================
+ЗАДАНИЕ 1. БАЗОВАЯ НАСТРОЙКА УСТРОЙСТВ
+============================================================
+
+1.1. Имена устройств (команды на соответствующих ВМ)
+
+ISP:
+  hostnamectl set-hostname isp.au-team.irpo
+
+HQ-RTR:
+  hostnamectl set-hostname hq-rtr.au-team.irpo
+
+BR-RTR:
+  hostnamectl set-hostname br-rtr.au-team.irpo
+
+HQ-SRV:
+  hostnamectl set-hostname hq-srv.au-team.irpo
+
+HQ-CLI:
+  hostnamectl set-hostname hq-cli.au-team.irpo
+
+BR-SRV:
+  hostnamectl set-hostname br-srv.au-team.irpo
+
+1.2. IPv4 через nmtui
+
+На каждой ВМ:
+  nmtui
+  «Изменить подключение» → нужный профиль → задать IPv4 → сохранить.
+  Затем «Активировать подключение» и активировать профиль.
+
+ISP:
+  enp0s3 — Automatic (DHCP), выход в Интернет.
+  enp0s8 — Manual, 172.16.1.1/28, без шлюза.
+  enp0s9 — Manual, 172.16.2.1/28, без шлюза.
+
+HQ-RTR:
+  enp0s3 — Manual, 172.16.1.2/28, шлюз 172.16.1.1.
+  enp0s8 — IPv4 Disabled; это физический trunk для VLAN.
+  VLAN 100 на enp0s8 — 192.168.1.1/27.
+  VLAN 200 на enp0s8 — 192.168.2.1/28.
+  VLAN 999 на enp0s8 — 192.168.3.1/29.
+  Шлюз по умолчанию задаётся только на enp0s3.
+
+BR-RTR:
+  enp0s3 — Manual, 172.16.2.2/28, шлюз 172.16.2.1.
+  enp0s8 — Manual, 192.168.4.1/28, без шлюза.
+
+HQ-SRV:
+  Физический enp0s3 — IPv4 Disabled.
+  VLAN 100 на enp0s3 — 192.168.1.2/27.
+  Шлюз — 192.168.1.1.
+  DNS на начальном этапе установки пакетов — 77.88.8.8.
+  После настройки BIND DNS меняется на 192.168.1.2.
+
+HQ-CLI:
+  Физический enp0s3 — IPv4 Disabled.
+  VLAN 200 на enp0s3 — IPv4 Automatic (DHCP).
+  Адрес должен выдаваться из сети 192.168.2.0/28.
+
+BR-SRV:
+  enp0s3 — Manual, 192.168.4.2/28.
+  Шлюз — 192.168.4.1.
+  DNS на начальном этапе установки пакетов — 77.88.8.8.
+
+1.3. IPv4 forwarding — только ISP, HQ-RTR и BR-RTR
+
+На каждой из этих трёх ВМ выполнить:
+
+  printf 'net.ipv4.ip_forward = 1\n' > /etc/sysctl.d/90-ip-forward.conf
+  sysctl --system
+  sysctl net.ipv4.ip_forward
+
+Ожидаемое значение: net.ipv4.ip_forward = 1
+
+============================================================
+ЗАДАНИЕ 2. ДОСТУП В ИНТЕРНЕТ НА ISP
+============================================================
+
+На ISP интерфейс enp0s3 должен получать настройки от DHCP провайдера.
+Маршрут по умолчанию обычно приходит автоматически. Проверка:
+
+  ip -br -4 address
+  ip route
+
+Для NAT используется внешний интерфейс ISP enp0s3.
+Сначала создать отдельную таблицу, чтобы не удалять чужие правила:
+
+  install -d /etc/nftables /etc/sysconfig
+
+Создать /etc/nftables/isp.nft со следующим содержимым:
+
+  table inet exam_nat_isp {
+      chain postrouting {
+          type nat hook postrouting priority srcnat;
+          oifname "enp0s3" masquerade
+      }
+  }
+
+Проверить синтаксис и применить:
+
+  nft -c -f /etc/nftables/isp.nft
+  nft delete table inet exam_nat_isp 2>/dev/null
+  nft -f /etc/nftables/isp.nft
+
+Подключить файл к автозагрузке (добавить строку только один раз):
+
+  grep -Fqx 'include "/etc/nftables/isp.nft"' /etc/sysconfig/nftables.conf || echo 'include "/etc/nftables/isp.nft"' >> /etc/sysconfig/nftables.conf
+  systemctl enable --now nftables
+
+Проверки на ISP:
+
+  nft list table inet exam_nat_isp
+  ping -c 3 77.88.8.8
+
+Проверки с HQ-RTR и BR-RTR:
+
+  ping -c 3 172.16.1.1
+  ping -c 3 172.16.2.1
+  ping -c 3 77.88.8.8
+
+Если на ISP уже используется другая NAT-таблица, не удалять её и не выполнять
+nft flush ruleset. В репозитории применяется отдельная таблица exam_nat_isp.
+
+============================================================
+ЗАДАНИЕ 3. ЛОКАЛЬНЫЕ ПОЛЬЗОВАТЕЛИ
+============================================================
+
+Пароль по методичке для создаваемых локальных пользователей: P@ssw0rd.
+Пароль вводить интерактивно через passwd; не вставлять его в командную строку.
+
+3.1. HQ-SRV и BR-SRV — выполнить на каждой ВМ
+
+  id sshuser || useradd -m -u 2026 -U -s /bin/bash sshuser
+  passwd sshuser
+  usermod -aG wheel sshuser
+  install -d -m 0755 /etc/sudoers.d
+  printf 'sshuser ALL=(ALL) NOPASSWD: ALL\n' > /etc/sudoers.d/90-sshuser
+  chmod 0440 /etc/sudoers.d/90-sshuser
+  visudo -cf /etc/sudoers.d/90-sshuser
+  id sshuser
+  sudo -n id
+
+Требование: пользователь sshuser, UID 2026, группа wheel, sudo без пароля.
+
+3.2. HQ-RTR и BR-RTR — выполнить на каждой ВМ
+
+  id net_admin || useradd -m -U -s /bin/bash net_admin
+  passwd net_admin
+  usermod -aG wheel net_admin
+  install -d -m 0755 /etc/sudoers.d
+  printf 'net_admin ALL=(ALL) NOPASSWD: ALL\n' > /etc/sudoers.d/90-net_admin
+  chmod 0440 /etc/sudoers.d/90-net_admin
+  visudo -cf /etc/sudoers.d/90-net_admin
+  id net_admin
+  sudo -n id
+
+Требование: net_admin на обоих маршрутизаторах, группа wheel, sudo без пароля.
+UID для net_admin методичкой не фиксируется.
+
+============================================================
+ЗАДАНИЕ 4. КОММУТАЦИЯ VLAN
+============================================================
+
+Требование: HQ-SRV — VLAN 100; HQ-CLI — VLAN 200; VLAN 999 — управление.
+Все три VLAN маршрутизируются на HQ-RTR через один физический адаптер enp0s8.
+
+4.1. На HQ-RTR включить поддержку 802.1Q
+
+  modprobe 8021q
+  echo 8021q > /etc/modules-load.d/8021q.conf
+  lsmod | grep 8021q
+
+Если VLAN ещё не созданы, открыть:
+
+  nmtui
+
+HQ-RTR:
+  Физический enp0s8 — IPv4 Disabled.
+  Создать VLAN 100:
+    Parent: enp0s8
+    Device: enp0s8.100
+    VLAN ID: 100
+    IPv4: Manual
+    Address: 192.168.1.1/27
+    Gateway: пусто
+
+  Создать VLAN 200:
+    Parent: enp0s8
+    Device: enp0s8.200
+    VLAN ID: 200
+    IPv4: Manual
+    Address: 192.168.2.1/28
+    Gateway: пусто
+
+  Создать VLAN 999:
+    Parent: enp0s8
+    Device: enp0s8.999
+    VLAN ID: 999
+    IPv4: Manual
+    Address: 192.168.3.1/29
+    Gateway: пусто
+
+4.2. HQ-SRV
+
+  Физический enp0s3 — IPv4 Disabled.
+  Создать VLAN-профиль vlan100:
+    Parent: enp0s3
+    Device: enp0s3.100
+    VLAN ID: 100
+    IPv4: Manual
+    Address: 192.168.1.2/27
+    Gateway: 192.168.1.1
+
+4.3. HQ-CLI
+
+  Физический enp0s3 — IPv4 Disabled.
+  Создать VLAN-профиль vlan200:
+    Parent: enp0s3
+    Device: enp0s3.200
+    VLAN ID: 200
+    IPv4: Automatic (DHCP)
+
+После настройки проверить:
+
+HQ-RTR:
+  ip -br -4 address
+  ip route
+  lsmod | grep 8021q
+
+HQ-SRV:
+  ping -c 3 192.168.1.1
+  ping -c 3 192.168.3.1
+
+HQ-CLI:
+  ip -br -4 address
+  ip route
+  ping -c 3 192.168.2.1
+
+ВАЖНО:
+  - IP-адрес не назначать физическому trunk enp0s8 HQ-RTR.
+  - Не задавать шлюз на VLAN 100, VLAN 200 и VLAN 999 HQ-RTR.
+  - Не создавать второй физический интерфейс для маршрутизации VLAN.
+  - Если VLAN настроены в задании 1, повторно создавать их не нужно.
+
+============================================================
+ЗАДАНИЕ 5. SSH — ОФИЦИАЛЬНОЕ ТРЕБОВАНИЕ И ДОСТУП ДЛЯ HQ-CLI
+============================================================
+
+ЧАСТЬ А. ОФИЦИАЛЬНОЕ ЗАДАНИЕ 5 — HQ-SRV И BR-SRV
+
+На HQ-SRV и BR-SRV должны быть:
+  Port 2026
+  AllowUsers sshuser
+  MaxAuthTries 2
+  Banner /etc/ssh_banner
+  PermitRootLogin no
+
+SELinux на HQ-SRV и BR-SRV — permissive по методичке:
+
+  setenforce 0
+  nano /etc/selinux/config
+
+В файле указать:
+  SELINUX=permissive
+
+Создать баннер:
+
+  printf 'Authorized access only\n' > /etc/ssh_banner
+
+Открыть конфигурацию:
+
+  nano /etc/ssh/sshd_config
+
+Проверить, что Port 22 отключён/закомментирован, а указаны настройки:
+
+  Port 2026
+  AllowUsers sshuser
+  MaxAuthTries 2
+  Banner /etc/ssh_banner
+  PermitRootLogin no
+
+Проверить конфигурацию и перезапустить службу:
+
+  sshd -t
+  systemctl enable --now sshd
+  systemctl restart sshd
+
+Проверить именно прослушивание порта:
+
+  ss -lntp | grep ':2026'
+
+Проверка с HQ-RTR:
+
+  ssh -p 2026 sshuser@192.168.1.2
+
+Повторить аналогичную настройку на BR-SRV. Для BR-SRV пользователь sshuser
+должен быть создан в задании 3.
+
+ЧАСТЬ Б. ДОПОЛНИТЕЛЬНЫЙ SSH ДЛЯ ЦЕНТРАЛИЗОВАННОЙ АВТОМАТИЗАЦИИ ВСЕХ ВМ
+
+Эта часть нужна для запуска скриптов с HQ-CLI. Это отдельная настройка
+управления, не подменяет официальное задание 5.
+
+Подтверждённые служебные адреса Host-Only и логины:
+
+  ВМ       Host-Only адрес       SSH-пользователь
+  ISP      192.168.56.111        root
+  HQ-RTR   192.168.56.110        net_admin
+  BR-RTR   192.168.56.107        net_admin
+  HQ-SRV   192.168.56.108        sshuser
+  BR-SRV   192.168.56.109        sshuser
+  HQ-CLI   192.168.56.106        управляющий узел
+
+ВАЖНО:
+  - Адрес BR-RTR — 192.168.56.107, НЕ 192.168.56.102.
+  - На ISP логин root; на маршрутизаторах net_admin; на серверах sshuser.
+  - Не использовать netadmin без подчёркивания.
+  - Не использовать порт 22 для централизованной автоматизации: только TCP/2026.
+  - Не включать PermitRootLogin yes на всех ВМ.
+  - Для ISP root-вход по паролю может быть временно разрешён только на время
+    первоначальной установки ключа. После установки ключа вернуть
+    PermitRootLogin prohibit-password.
+  - На HQ-RTR, BR-RTR, HQ-SRV, BR-SRV использовать соответствующие обычные
+    учётные записи; PermitRootLogin должен быть no.
+  - На серверах сохранить AllowUsers sshuser из официального задания 5.
+
+ПЕРВИЧАЛЬНАЯ ПРОВЕРКА НА КАЖДОЙ УДАЛЁННОЙ ВМ
+
+Убедиться, что в sshd_config настроен Port 2026 и разрешён правильный
+пользователь. Затем на локальной консоли этой ВМ выполнить:
+
+  systemctl enable --now sshd
+  systemctl restart sshd
+
+Проверка на самой ВМ:
+
+  ss -lntp | grep ':2026'
+
+Если команда ничего не выводит, SSH не слушает порт 2026. Не пытаться
+устанавливать ключ до появления прослушивающего сокета.
+Команда sshd -T показывает расчётную конфигурацию, но сама по себе
+не доказывает, что служба слушает TCP/2026.
+
+ПОДКЛЮЧЕНИЕ ВСЕХ ПЯТИ ВМ С HQ-CLI
+
+На HQ-CLI под root:
+
+  cd /root/netlab
+  git pull --ff-only origin main
+  bash tests/syntax-check.sh
+  bash run.sh ssh
+
+Сценарий:
+  - создаёт ключ на HQ-CLI, если его ещё нет;
+  - проверяет TCP/2026 каждого узла;
+  - использует логины из config/inventory.env;
+  - устанавливает публичный ключ через ssh-copy-id, когда доступен парольный вход;
+  - проверяет вход по ключу и sudo;
+  - не переключается на порт 22.
+
+Введи пароль только той учётной записи, которую запросит скрипт.
+Не отправляй пароли в чат. Повторный запуск безопасен: уже установленные
+ключи повторно не добавляются.
+
+ЕСЛИ СКРИПТ ПИШЕТ «ПОРТ 2026 НЕДОСТУПЕН»
+
+На консоли только этой ВМ выполнить:
+
+  systemctl restart sshd
+
+Затем на HQ-CLI повторить:
+
+  bash run.sh ssh
+
+Если порт всё ещё закрыт, вернуться на эту ВМ и проверить:
+
+  sshd -t
+  ss -lntp | grep ':2026'
+  journalctl -u sshd -n 20 --no-pager
+
+Не вводить длинные команды на удалённых ВМ. Все длинные сценарии выполняются
+только на HQ-CLI.
+
+ПРОВЕРКА ИТОГА
+
+На HQ-CLI:
+
+  bash menu.sh
+
+Выбрать пункт 10 «Проверить доступность SSH/2026».
+
+Должны отображаться:
+  ISP      OK
+  HQ-RTR   OK
+  BR-RTR   OK
+  HQ-SRV   OK
+  BR-SRV   OK
+
+ПРИМЕЧАНИЕ ПО СУЩЕСТВУЮЩЕМУ РЕПОЗИТОРИЮ
+
+На HQ-CLI штатный комплект находится в /root/netlab.
+Для полного автоматизированного выполнения модуля 1 используется:
+
+  cd /root/netlab
+  bash run.sh 1
+
+Эта команда применяет конфигурацию модуля 1 ко всем удалённым ВМ и HQ-CLI,
+затем запускает проверки. Не запускай её, если требуется только проверка:
+для проверки используй bash module1/verify.sh.
+
+Репозиторий:
+  https://github.com/fedlow/1
