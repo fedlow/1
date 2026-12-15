@@ -144,8 +144,8 @@ nft flush ruleset. В репозитории применяется отдель
 ЗАДАНИЕ 3. ЛОКАЛЬНЫЕ ПОЛЬЗОВАТЕЛИ
 ============================================================
 
-Пароль по методичке для создаваемых локальных пользователей: P@ssw0rd.
-Пароль вводить интерактивно через passwd; не вставлять его в командную строку.
+Пароль для создаваемых локальных пользователей взять из выданной методички.
+Вводить его интерактивно через passwd; не вставлять пароль в командную строку.
 
 3.1. HQ-SRV и BR-SRV — выполнить на каждой ВМ
 
@@ -343,22 +343,67 @@ SELinux на HQ-SRV и BR-SRV — permissive по методичке:
     учётные записи; PermitRootLogin должен быть no.
   - На серверах сохранить AllowUsers sshuser из официального задания 5.
 
-ПЕРВИЧАЛЬНАЯ ПРОВЕРКА НА КАЖДОЙ УДАЛЁННОЙ ВМ
+ПЕРВИЧАЛЬНАЯ НАСТРОЙКА НА КАЖДОЙ УДАЛЁННОЙ ВМ
 
-Убедиться, что в sshd_config настроен Port 2026 и разрешён правильный
-пользователь. Затем на локальной консоли этой ВМ выполнить:
+Открыть файл:
 
+  nano /etc/ssh/sshd_config
+
+Проверить, что указаны параметры для нужной ВМ. Не добавлять одинаковые
+директивы повторно: убрать/закомментировать конфликтующие старые Port и
+AllowUsers.
+
+ISP — единственная учётная запись для автоматизации root:
+  Port 2026
+  PubkeyAuthentication yes
+  PasswordAuthentication yes
+  PermitRootLogin yes
+  AllowUsers root
+
+PermitRootLogin yes на ISP — только временно, чтобы один раз установить
+ключ root по паролю. Сразу после успешной установки ключа заменить на:
+  PermitRootLogin prohibit-password
+
+HQ-RTR и BR-RTR:
+  Port 2026
+  PubkeyAuthentication yes
+  PasswordAuthentication yes
+  PermitRootLogin no
+  AllowUsers net_admin
+
+HQ-SRV и BR-SRV (одновременно официальное задание 5):
+  Port 2026
+  PubkeyAuthentication yes
+  PasswordAuthentication yes
+  PermitRootLogin no
+  AllowUsers sshuser
+  MaxAuthTries 2
+  Banner /etc/ssh_banner
+
+На HQ-SRV и BR-SRV файл баннера должен содержать одну строку:
+  Authorized access only
+
+Проверить конфигурацию и запустить SSH на каждой ВМ:
+
+  sshd -t
   systemctl enable --now sshd
   systemctl restart sshd
 
-Проверка на самой ВМ:
+Затем проверить реальный прослушиваемый порт:
 
   ss -lntp | grep ':2026'
 
-Если команда ничего не выводит, SSH не слушает порт 2026. Не пытаться
-устанавливать ключ до появления прослушивающего сокета.
-Команда sshd -T показывает расчётную конфигурацию, но сама по себе
-не доказывает, что служба слушает TCP/2026.
+Если команда ничего не выводит, SSH не слушает TCP/2026. Сначала исправить
+локальную конфигурацию и перезапустить sshd; ключ с HQ-CLI пока не отправлять.
+Команда sshd -T показывает расчётную конфигурацию, но сама по себе не
+доказывает, что служба слушает TCP/2026.
+
+Проверить итоговые значения (не заменяет проверку ss):
+
+  sshd -T | grep -E '^(port|allowusers|permitrootlogin|passwordauthentication|pubkeyauthentication|maxauthtries|banner)'
+
+Не включать PermitRootLogin yes на маршрутизаторах и серверах. На них
+подключение выполняется как net_admin или sshuser, не как root.
 
 ПОДКЛЮЧЕНИЕ ВСЕХ ПЯТИ ВМ С HQ-CLI
 
