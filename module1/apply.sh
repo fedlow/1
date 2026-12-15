@@ -41,5 +41,7 @@ nmcli connection modify "$found" \
   ipv4.ignore-auto-dns no \
   ipv4.dns-search "" \
   ipv6.method disabled
+# Drop the old lease so HQ-CLI receives the corrected Module 1 DNS option.
+nmcli connection down "$found" >/dev/null 2>&1 || true
 nmcli --wait 40 connection up "$found" >/dev/null
 
