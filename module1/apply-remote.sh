@@ -81,6 +81,27 @@ ensure_vlan() {
     if ! nmcli -g NAME connection show --active | grep -Fxq "$prof"; then nmcli connection up "$prof" >/dev/null || true; fi
   fi
 }
+
+ensure_isp_route() {
+  local profile="$1" dev="$2" network="$3" via="$4" current
+  [[ -n "$profile" ]] || { echo "Не найден профиль NetworkManager для $dev" >&2; return 1; }
+  current="$(nmcli -g ipv4.routes connection show "$profile" 2>/dev/null || true)"
+  if ! grep -Fq "$network $via" <<<"$current"; then
+    nmcli connection modify "$profile" +ipv4.routes "$network $via"
+  fi
+  ip -4 route replace "$network" via "$via" dev "$dev"
+}
+ensure_isp_routes() {
+  local hq_profile br_profile
+  hq_profile="$(profile_for_device enp0s8 || true)"
+  br_profile="$(profile_for_device enp0s9 || true)"
+  ensure_isp_route "$hq_profile" enp0s8 192.168.1.0/27 172.16.1.2
+  ensure_isp_route "$hq_profile" enp0s8 192.168.2.0/28 172.16.1.2
+  ensure_isp_route "$hq_profile" enp0s8 192.168.3.0/29 172.16.1.2
+  ensure_isp_route "$br_profile" enp0s9 192.168.4.0/28 172.16.2.2
+  echo "ISP: четыре внутренних маршрута сохранены в NetworkManager."
+}
+
 set_hostname_and_hosts() {
   hostnamectl set-hostname "$1.$DOMAIN"
   grep -vE '(^|[[:space:]])(isp|hq-rtr|br-rtr|hq-srv|hq-cli|br-srv)\.au-team\.irpo([[:space:]]|$)' /etc/hosts > /etc/hosts.exam.tmp || true
@@ -145,6 +166,7 @@ case "$NODE" in
     ensure_eth enp0s3 auto
     ensure_eth enp0s8 manual 172.16.1.1/28
     ensure_eth enp0s9 manual 172.16.2.1/28
+    ensure_isp_routes
     ensure_forwarding
     write_nft exam_nat_isp 'table inet exam_nat_isp { chain postrouting { type nat hook postrouting priority srcnat; oifname "enp0s3" masquerade; } }'
     ;;
@@ -194,7 +216,7 @@ FRR
     if ! command -v dhcpd >/dev/null 2>&1; then pkg dhcp-server; fi
     cat > /etc/dhcp/dhcpd.conf <<'DHCP'
 option domain-name "au-team.irpo";
-option domain-name-servers 192.168.4.2;
+option domain-name-servers 192.168.1.2;
 default-lease-time 600;
 max-lease-time 7200;
 authoritative;
@@ -203,12 +225,13 @@ subnet 192.168.2.0 netmask 255.255.255.240 {
   option routers 192.168.2.1;
   option subnet-mask 255.255.255.240;
   option domain-name "au-team.irpo";
-  option domain-name-servers 192.168.4.2;
+  option domain-name-servers 192.168.1.2;
 }
 DHCP
     printf 'DHCPDARGS=enp0s8.200\n' > /etc/sysconfig/dhcpd
     dhcpd -t
     systemctl enable --now dhcpd >/dev/null
+    systemctl restart dhcpd >/dev/null
     ;;
   BR-RTR)
     set_hostname_and_hosts br-rtr
