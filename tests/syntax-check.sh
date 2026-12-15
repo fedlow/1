@@ -26,7 +26,13 @@ grep -Fq 'Модуль 3 — пока не готов к автоматичес�
 
 # Критические регрессионные проверки заданий модулей 1 и 2.
 grep -Fq 'allow-transfer { 192.168.4.2; };' "$ROOT_DIR/module1/apply-remote.sh"
-grep -Fq 'option domain-name-servers 192.168.4.2;' "$ROOT_DIR/module1/apply-remote.sh"
+grep -Fq 'option domain-name-servers 192.168.1.2;' "$ROOT_DIR/module1/apply-remote.sh"
+grep -Fq 'ensure_isp_routes' "$ROOT_DIR/module1/apply-remote.sh"
+grep -Fq '192.168.4.0/28 172.16.2.2' "$ROOT_DIR/module1/apply-remote.sh"
+grep -Fq 'systemctl restart dhcpd' "$ROOT_DIR/module1/apply-remote.sh"
+grep -Fq '192.168.4.2;' "$ROOT_DIR/module2/hq-rtr.sh"
+grep -Fq 'ping -c 3 -W 2 192.168.1.2' "$ROOT_DIR/module1/verify.sh"
+grep -Fq 'getent ahostsv4 github.com' "$ROOT_DIR/module1/verify.sh"
 grep -Fq 'mdadm --create /dev/md0' "$ROOT_DIR/module2/hq-srv.sh"
 grep -Fq '/dev/md0 /raid ext4 defaults 0 0' "$ROOT_DIR/module2/hq-srv.sh"
 grep -Fq 'nfs auto 0 0' "$ROOT_DIR/module2/hq-cli.sh"
