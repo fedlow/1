@@ -16,6 +16,8 @@ chmod 0600 "$SSH_KNOWN_HOSTS"
 # Generate the controller key once. Existing keys are preserved.
 if [[ ! -s "$SSH_KEY_FILE" ]]; then
   ssh-keygen -q -t ed25519 -N '' -f "$SSH_KEY_FILE" -C 'demo2026-hq-cli-controller'
+elif [[ ! -s "${SSH_KEY_FILE}.pub" ]]; then
+  ssh-keygen -y -f "$SSH_KEY_FILE" >"${SSH_KEY_FILE}.pub"
 fi
 [[ -s "$SSH_KEY_FILE" && -s "${SSH_KEY_FILE}.pub" ]] || die 'Не удалось создать пару SSH-ключей.'
 chmod 0600 "$SSH_KEY_FILE"
