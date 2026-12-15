@@ -7,10 +7,13 @@ while IFS= read -r -d '' script; do
   bash -n "$script"
 done < <(find "$ROOT_DIR" -type f -name '*.sh' -print0)
 
-# Управляющий канал — только ключевой SSH по TCP/2026.
+# Управляющий канал — TCP/2026; ключ создаётся на HQ-CLI и ставится на доступные узлы.
 grep -Fqx 'SSH_PORT="2026"' "$ROOT_DIR/config/inventory.env"
-grep -Fq 'prepare-local-key.sh' "$ROOT_DIR/bootstrap-ssh.sh"
+grep -Fq 'ssh-keygen' "$ROOT_DIR/bootstrap-ssh.sh"
+grep -Fq 'ssh-copy-id' "$ROOT_DIR/bootstrap-ssh.sh"
 ! grep -Eq 'sshpass|-[pP][[:space:]]+22|BOOTSTRAP_PORT="22"' "$ROOT_DIR/bootstrap-ssh.sh" "$ROOT_DIR/config/inventory.env"
+grep -Fqx 'HQ_SRV_HOST="192.168.56.108"' "$ROOT_DIR/config/inventory.env"
+grep -Fqx 'BR_SRV_HOST="192.168.56.109"' "$ROOT_DIR/config/inventory.env"
 
 # Все сценарии и точки входа модулей 1 и 2 должны присутствовать.
 test -s "$ROOT_DIR/module1/apply.sh"
