@@ -28,7 +28,7 @@ systemctl restart chronyd
 
 # Module 2: DHCP clients use Samba AD DNS on BR-SRV, not Module 1 BIND DNS.
 if [[ -f /etc/dhcp/dhcpd.conf ]]; then
-  sed -ri 's/(option domain-name-servers)[[:space:]]+[^;]+;/\\1 192.168.4.2;/' /etc/dhcp/dhcpd.conf
+  sed -ri 's/(option domain-name-servers)[[:space:]]+[^;]+;/\1 192.168.4.2;/' /etc/dhcp/dhcpd.conf
   dhcpd -t
   systemctl enable --now dhcpd >/dev/null
   systemctl restart dhcpd >/dev/null
