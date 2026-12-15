@@ -118,7 +118,7 @@ BR-SRV:
 Проверить синтаксис и применить:
 
   nft -c -f /etc/nftables/isp.nft
-  nft delete table inet exam_nat_isp 2>/dev/null
+  nft delete table inet exam_nat_isp 2>/dev/null || true
   nft -f /etc/nftables/isp.nft
 
 Подключить файл к автозагрузке (добавить строку только один раз):
