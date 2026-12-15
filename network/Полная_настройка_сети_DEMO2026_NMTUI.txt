@@ -1,0 +1,229 @@
+DEMO-2026 — ПОЛНАЯ НАСТРОЙКА СЕТИ
+RED OS 8.0.2 | VirtualBox | NetworkManager / nmtui
+
+Назначение
+----------
+Эта инструкция описывает базовую адресацию всех шести ВМ, VLAN, шлюзы,
+маршруты ISP, DNS и проверки связи. Основной способ ручной настройки — nmtui.
+Сценарии репозитория fedlow/1 автоматизируют эти действия; не нужно вручную
+вводить команды из раздела маршрутов, если запускается обновлённый module1.
+
+Guest Additions для этой схемы не требуются. Общая папка VirtualBox и сетевые
+адаптеры — разные механизмы.
+
+1. СХЕМА СЕТЕЙ VIRTUALBOX
+------------------------
+ISP:
+  Адаптер 1 — NAT (интернет)
+  Адаптер 2 — Внутренняя сеть ISP-HQ
+  Адаптер 3 — Внутренняя сеть ISP-BR
+
+HQ-RTR:
+  Адаптер 1 — Внутренняя сеть ISP-HQ
+  Адаптер 2 — Внутренняя сеть HQ-Net (транк VLAN)
+
+BR-RTR:
+  Адаптер 1 — Внутренняя сеть ISP-BR
+  Адаптер 2 — Внутренняя сеть BR-Net
+
+HQ-SRV и HQ-CLI:
+  Адаптер 1 — Внутренняя сеть HQ-Net
+
+BR-SRV:
+  Адаптер 1 — Внутренняя сеть BR-Net
+
+Для каждого адаптера: тип Intel PRO/1000 (совместимый), «Кабель подключён».
+Названия интерфейсов ниже соответствуют проверенной конфигурации:
+enp0s3 — первый сетевой адаптер; enp0s8 — второй; enp0s9 — третий.
+Перед применением на иной ВМ сверить фактические имена: ip -br link.
+
+2. АДРЕСАЦИЯ
+-------------
+Устройство  Интерфейс       Адрес             Шлюз           Назначение
+ISP         enp0s3          DHCP (NAT)        DHCP           Интернет
+ISP         enp0s8          172.16.1.1/28     —              ISP-HQ
+ISP         enp0s9          172.16.2.1/28     —              ISP-BR
+HQ-RTR      enp0s3          172.16.1.2/28     172.16.1.1     WAN
+HQ-RTR      enp0s8          IPv4 отключён     —              VLAN trunk
+HQ-RTR      enp0s8.100      192.168.1.1/27    —              VLAN 100
+HQ-RTR      enp0s8.200      192.168.2.1/28    —              VLAN 200
+HQ-RTR      enp0s8.999      192.168.3.1/29    —              VLAN 999
+BR-RTR      enp0s3          172.16.2.2/28     172.16.2.1     WAN
+BR-RTR      enp0s8          192.168.4.1/28    —              LAN
+HQ-SRV      enp0s3          IPv4 отключён     —              VLAN trunk
+HQ-SRV      enp0s3.100      192.168.1.2/27    192.168.1.1    VLAN 100
+HQ-CLI      enp0s3          IPv4 отключён     —              VLAN trunk
+HQ-CLI      enp0s3.200      DHCP              DHCP           VLAN 200
+BR-SRV      enp0s3          192.168.4.2/28    192.168.4.1    BR LAN
+
+DNS по этапам:
+  Модуль 1: DNS для HQ-CLI по DHCP — 192.168.1.2 (BIND на HQ-SRV).
+  Модуль 2: HQ-CLI использует 192.168.4.2 (Samba AD DNS на BR-SRV).
+  BR-SRV в модуле 2 использует 192.168.1.2 и 192.168.4.2.
+Не смешивать DNS модулей: BR-SRV/Samba AD на этапе модуля 1 ещё не является
+обязательным DNS-сервером.
+
+3. НАСТРОЙКА ЧЕРЕЗ NMTUI
+------------------------
+На нужной ВМ открыть:
+  nmtui
+
+Выбрать «Изменить подключение» → нужное подключение → «Изменить».
+Общие параметры:
+  IPv4 CONFIGURATION — Manual для статического адреса;
+  Addresses — адрес/маска из таблицы;
+  Gateway — только если он указан в таблице;
+  DNS servers — согласно разделу DNS;
+  IPv6 CONFIGURATION — Disabled;
+  Automatically connect — включено.
+Сохранить → Back → Quit.
+Затем в nmtui выбрать «Активировать подключение» и активировать нужный профиль.
+
+ISP:
+  enp0s3: IPv4 Automatic (DHCP), IPv6 Disabled.
+  enp0s8: Manual, 172.16.1.1/28, без Gateway.
+  enp0s9: Manual, 172.16.2.1/28, без Gateway.
+
+HQ-RTR:
+  enp0s3: Manual, 172.16.1.2/28, Gateway 172.16.1.1.
+  enp0s8: IPv4 Disabled, IPv6 Disabled.
+  Создать VLAN 100: Parent enp0s8, ID 100, Manual 192.168.1.1/27.
+  Создать VLAN 200: Parent enp0s8, ID 200, Manual 192.168.2.1/28.
+  Создать VLAN 999: Parent enp0s8, ID 999, Manual 192.168.3.1/29.
+  На VLAN-интерфейсах не задавать Gateway и DNS.
+
+BR-RTR:
+  enp0s3: Manual, 172.16.2.2/28, Gateway 172.16.2.1.
+  enp0s8: Manual, 192.168.4.1/28, без Gateway.
+
+HQ-SRV:
+  Физический enp0s3: IPv4 Disabled.
+  Создать VLAN 100: Parent enp0s3, ID 100.
+  Адрес 192.168.1.2/27, Gateway 192.168.1.1.
+  DNS 192.168.1.2; DNS search domain au-team.irpo.
+
+HQ-CLI:
+  Физический enp0s3: IPv4 Disabled.
+  Создать VLAN 200: Parent enp0s3, ID 200.
+  IPv4 Automatic (DHCP), IPv6 Disabled.
+  Модуль 1 получает DNS 192.168.1.2 из DHCP на HQ-RTR.
+  При ручном тестировании DHCP на HQ-RTR должен быть включён и активен.
+
+BR-SRV:
+  enp0s3: Manual, 192.168.4.2/28, Gateway 192.168.4.1.
+  DNS для модуля 1: 192.168.1.2.
+  В модуле 2 сценарий BR-SRV устанавливает Samba AD DNS и обновляет resolver.
+
+4. МАРШРУТЫ ISP — ОБЯЗАТЕЛЬНО СОХРАНИТЬ ПОСТОЯННО
+-------------------------------------------------
+Без маршрутов на ISP пакеты от BR-SRV к сети HQ могут уходить не туда, а
+обратные ответы не возвращаться. Также без маршрутов внешняя сеть не знает,
+куда направлять ответы к внутренним сетям стенда.
+
+Маршруты:
+  192.168.1.0/27 через 172.16.1.2 по enp0s8
+  192.168.2.0/28 через 172.16.1.2 по enp0s8
+  192.168.3.0/29 через 172.16.1.2 по enp0s8
+  192.168.4.0/28 через 172.16.2.2 по enp0s9
+
+Обновлённый module1/apply-remote.sh сохраняет эти маршруты в профилях
+NetworkManager ISP и одновременно применяет их в текущей таблице маршрутизации.
+Поэтому после перезагрузки ISP маршруты должны появиться снова. Не нужно
+набирать эти четыре маршрута вручную, если настройки выполняются скриптом.
+
+5. NAT И IP FORWARDING
+----------------------
+На ISP:
+  net.ipv4.ip_forward = 1 (постоянно через /etc/sysctl.d/99-exam-forwarding.conf)
+  NAT masquerade для исходящего интерфейса enp0s3.
+
+На HQ-RTR и BR-RTR:
+  net.ipv4.ip_forward = 1 (постоянно через sysctl).
+  Межсетевой доступ обеспечивается маршрутизацией; не удалять существующие
+  таблицы nftables и не выполнять nft flush ruleset.
+
+Обновлённая автоматизация не очищает весь ruleset. Она обновляет только свои
+собственные таблицы nftables.
+
+6. ПРОВЕРКИ
+------------
+На каждой ВМ:
+  ip -br link
+  ip -br -4 a
+  ip route
+
+На ISP:
+  sysctl net.ipv4.ip_forward
+  ip route | grep 192.168
+  ping -c 3 172.16.1.2
+  ping -c 3 172.16.2.2
+  ping -c 3 1.1.1.1
+  nft list ruleset
+
+На HQ-RTR:
+  ip -br -4 a
+  ip route
+  sysctl net.ipv4.ip_forward
+  ping -c 3 172.16.1.1
+  ping -c 3 1.1.1.1
+
+На BR-RTR:
+  ip -br -4 a
+  ip route
+  ping -c 3 172.16.2.1
+  ping -c 3 192.168.4.2
+
+На BR-SRV:
+  ping -c 3 192.168.4.1
+  ping -c 3 192.168.1.2
+
+На HQ-CLI:
+  ip route
+  ping -c 3 192.168.2.1
+  ping -c 3 1.1.1.1
+  getent ahostsv4 github.com
+
+Критерии:
+  - HQ-CLI получает адрес в сети 192.168.2.0/28 и шлюз 192.168.2.1.
+  - HQ-CLI пингует 192.168.2.1 и 1.1.1.1.
+  - getent ahostsv4 github.com возвращает IPv4-адрес.
+  - BR-SRV пингует 192.168.1.2.
+
+7. ЕСЛИ DNF НЕ РАЗРЕШАЕТ ИМЕНА
+------------------------------
+Сообщения «Could not resolve host» означают, что DNS-имя не разрешилось.
+Сначала посмотреть:
+  cat /etc/resolv.conf
+  nmcli device show | grep -E 'GENERAL.DEVICE|IP4.DNS'
+  ping -c 3 192.168.2.1
+  ping -c 3 192.168.1.2
+  getent ahostsv4 github.com
+
+Для модуля 1 HQ-CLI должен получить DNS 192.168.1.2 от DHCP на HQ-RTR.
+Проверить DHCP-конфигурацию на HQ-RTR:
+  grep -n 'domain-name-servers' /etc/dhcp/dhcpd.conf
+  systemctl status dhcpd --no-pager
+Ожидаемая строка модуля 1:
+  option domain-name-servers 192.168.1.2;
+
+Проверить DNS-сервер HQ-SRV:
+  systemctl status named --no-pager
+  named-checkconf -z
+  dig @192.168.1.2 github.com
+
+Если ping 1.1.1.1 работает, а getent не работает, проблема именно в DNS.
+Если не работает ping шлюза, сначала исправить VLAN/подключение VirtualBox.
+
+8. ЧТО НЕ ДЕЛАТЬ
+----------------
+  - Не устанавливать VirtualBox Guest Additions ради сетевой настройки.
+  - Не удалять таблицы nftables целиком и не выполнять nft flush ruleset.
+  - Не добавлять шлюз на VLAN 100/200/999 и на LAN enp0s8 BR-RTR.
+  - Не включать IPv4 одновременно на физическом trunk и VLAN-интерфейсе.
+  - Не использовать SSH-порт 22 в автоматизации. Управляющий порт — TCP/2026.
+  - Не запускать сценарии модуля 2 поверх модуля 1 без отдельного стенда.
+  - Модуль 3 не автоматизирован без сверенной методички.
+
+Репозиторий: https://github.com/fedlow/1
+Основной управляющий узел: HQ-CLI
+Путь комплекта на HQ-CLI: /root/netlab
